@@ -1,0 +1,114 @@
+name: estimate
+# Run from the Actions tab: "estimate" -> Run workflow. Inputs are downloaded once and cached; outputs are a run artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: Years to estimate (JSON list)
+        default: "[2019, 2020, 2021, 2022, 2023]"
+      release:
+        description: Also attach the output tables to a new GitHub release (public if the repository is public)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: estimate
+env:
+  LGE_RAW: data/raw
+  LGE_WORK: data/work
+  LGE_OUT: output
+
+jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with: { use-public-rspm: true }
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - uses: actions/cache/restore@v4
+        with: { path: data/raw, key: "raw-v1-${{ github.run_id }}", restore-keys: raw-v1- }
+      - run: mkdir -p data/raw && find data/raw -type f | wc -l > /tmp/n_before
+      - name: Download public inputs (skips files already in the cache)
+        run: Rscript run.R download
+        env: { BLS_CONTACT_EMAIL: "${{ secrets.BLS_CONTACT_EMAIL }}" }
+      - name: Did the download add files?
+        id: count
+        if: always()
+        run: echo "changed=$([ "$(find data/raw -type f | wc -l)" != "$(cat /tmp/n_before)" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: always() && steps.count.outputs.changed == 'true'
+        with: { path: data/raw, key: "raw-v1-${{ github.run_id }}" }
+      - run: Rscript run.R inputs
+      - run: Rscript run.R naics
+      - uses: actions/upload-artifact@v4
+        with: { name: work-inputs, path: data/work, retention-days: 7 }
+      - uses: actions/upload-artifact@v4   # the few raw files later stages read
+        with:
+          name: raw-small
+          retention-days: 7
+          path: |
+            data/raw/qwi
+            data/raw/census/tab20_zcta520_county20_natl.txt
+            data/raw/misc/oes_2019_hybrid_structure.xlsx
+
+  year:
+    needs: inputs
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        year: ${{ fromJSON(inputs.years) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with: { use-public-rspm: true }
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - uses: actions/download-artifact@v4
+        with: { name: raw-small, path: data/raw }
+      - uses: actions/download-artifact@v4
+        with: { name: work-inputs, path: data/work }
+      - run: Rscript run.R year ${{ matrix.year }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: year-${{ matrix.year }}
+          retention-days: 7
+          path: |
+            output
+            data/work/s1
+            data/work/s2/base
+            data/work/s3/base
+            data/work/v1
+
+  final:
+    needs: year
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CTPP_URL: ${{ secrets.CTPP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with: { use-public-rspm: true }
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - uses: actions/download-artifact@v4
+        with: { name: raw-small, path: data/raw }
+      - uses: actions/download-artifact@v4
+        with: { name: work-inputs, path: data/work }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "year-*", merge-multiple: true, path: . }
+      - name: CTPP tables for check V4 (only if the CTPP_URL secret is set; never cached or uploaded)
+        if: env.CTPP_URL != ''
+        run: |
+          mkdir -p data/raw/ctpp && curl -sSLf -o /tmp/ctpp.zip "$CTPP_URL" && unzip -oj /tmp/ctpp.zip '*.csv' -d data/raw/ctpp
+      - run: Rscript run.R final ${{ join(fromJSON(inputs.years), ' ') }}
+      - uses: actions/upload-artifact@v4
+        with: { name: estimates, path: output, retention-days: 90 }
+      - name: Release
+        if: inputs.release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          shopt -s nullglob; cd output && zip -qr ../validation.zip validation && cd ..
+          gh release create "estimates-${{ github.run_number }}" output/*.parquet output/*.json output/*.csv validation.zip \
+            --title "Estimates, run ${{ github.run_number }}" --notes "Workflow run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
