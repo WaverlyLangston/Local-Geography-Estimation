@@ -72,7 +72,19 @@ validate <- function(years = YEARS, out = p(OUT, "validation")) {
     R$V6[[per]] <- list(pieces = nrow(a), flagged = sum(a$flag), flagged_share = mean(a$flag), flagged_jobs_share = a[flag == TRUE, sum(E1)] / sum(a$E1),
                         median_abs_gap = a[is.finite(g), median(abs(g - g_county))]) }
   if (length(v6rows)) fwrite(setorder(rbindlist(v6rows), -E1), p(out, "v6_flagged.csv"))
-  write_json(R, p(out, "validation_summary.json")); invisible(R)
+  write_json(R, p(out, "validation_summary.json")); summary_md(R, years, pcs); invisible(R)
+}
+# One row per year of headline numbers, printed to the log and written to output/summary.md (the workflow shows it on the run page)
+summary_md <- function(R, years, pcs, out = OUT) {
+  g <- function(x, ...) { for (k in c(...)) x <- if (is.null(x[[k]])) return(NA_real_) else x[[k]]; as.numeric(x) }
+  s <- rbindlist(lapply(years, function(y) { k <- as.character(y)
+    data.table(year = y, jobs = round(sum(pcs[[k]]$E)), V1_wape = g(R$V1, "by_year", k, "wape"), V2_wape = g(R$V2, k, "wape"),
+               V2_spearman = g(R$V2, k, "spearman"), V3_flagged_jobs = g(R$V3, k, "flagged_share_jobs"), V5_wape = g(R$V5, k),
+               V6_flagged_jobs = g(R$V6, paste0(y - 1, "-", y), "flagged_jobs_share")) }))
+  num <- names(s)[-(1:2)]; s[, (num) := lapply(.SD, round, 4), .SDcols = num]; print(s)
+  md <- c(paste0("| ", paste(names(s), collapse = " | "), " |"), paste0("|", strrep("---|", ncol(s))),
+          apply(s, 1, function(r) paste0("| ", paste(trimws(r), collapse = " | "), " |")))
+  writeLines(c("## Headline checks", "", md), p(out, "summary.md")); invisible(s)
 }
 
 # V4: 2019-2021 average tract estimates vs CTPP 2017-2021 workplace tables (B202104 industry, B202106 occupation).

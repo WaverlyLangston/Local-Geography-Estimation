@@ -15,7 +15,8 @@ R version of the New York pilot; [docs/method.md](docs/method.md) gives every st
 3. **Actions → estimate → Run workflow**. Pick the years (default 2019–2023).
 
 The run downloads the inputs (cached for later runs), builds the input tables, runs every year in parallel and
-then the harmonized series and validation. The tables are in the run's **estimates** artifact. Tick *release* to
+then the harmonized series and validation. The run's page shows a table of headline checks for each year, and the
+tables are in the run's **estimates** artifact. Tick *release* to
 also attach them to a GitHub release.
 
 ## Run it locally

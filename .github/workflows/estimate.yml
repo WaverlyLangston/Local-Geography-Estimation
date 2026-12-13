@@ -103,6 +103,7 @@ jobs:
         run: |
           mkdir -p data/raw/ctpp && curl -sSLf -o /tmp/ctpp.zip "$CTPP_URL" && unzip -oj /tmp/ctpp.zip '*.csv' -d data/raw/ctpp
       - run: Rscript run.R final ${{ join(fromJSON(inputs.years), ' ') }}
+      - run: cat output/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with: { name: estimates, path: output, retention-days: 90 }
       - name: Release
