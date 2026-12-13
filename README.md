@@ -59,7 +59,7 @@ checks for each run.
 
 - `ind_{zcta,tract,county_zcta}_{year}`: `own` (0 all, 1 federal, 2 state, 3 local, 5 private), `level`, `naics`,
   `est`, `est_unrounded`, `flags`, `phi` (share from suppressed cells), `psi` (share placed by fallback), `lo`/`hi`
-  (range across the four variants), `h` (half-range ÷ estimate), `partial` (ZCTA crosses the state line).
+  (range across the base run and its four variants), `h` (half-range ÷ estimate), `partial` (ZCTA crosses the state line).
 - `occ_{zcta,tract,county_zcta}_{year}`: `level` (total, major, detailed), `soc`, `est`, `est_unrounded`, `flags`, `lo`, `hi`, `h`.
 - `*_unknown_county_{year}`: jobs QCEW gives no county; they are in no ZCTA or tract.
 - `ind_zcta_harmonized_*`, `occ_zcta_harmonized_*` and the component lists: codes merged where NAICS 2017/2022 or
@@ -68,10 +68,13 @@ checks for each run.
 
 ## Differences from the Python pilot
 
-The R code follows the Python that produced the pilot tables. On 2019 the R run matched it: same seed rules and
+The R code follows the Python that produced the pilot tables. In a local test on 2019, with Python stand-ins for the
+`highs`, `clarabel` and `nanoparquet` packages, the R run matched it: same seed rules and
 rows in stage 1 (cells differ by at most 1.5 jobs where the LP has ties; the quadratic is identical), the same
 stage 2 and stage 3 diagnostics (V5 error 0.0943 in both), the same ZCTA tables to within 1.3 jobs, and the same
-V2, V3, V4 and harmonized components. Known differences:
+V2, V3, V4 and harmonized components. On GitHub Actions with the real R packages (December 2026), all five years
+2019–2023 matched the pilot's total jobs, stage 1 seed rules, stage 2 fallback counts and checks V2, V3, V5 and V6.
+Known differences:
 
 - **V1 hold-outs** are drawn with R's random numbers, so the sample of hidden cells differs from the pilot's.
 - **V4 noise floor** uses R's random numbers (same seed number, different draws).

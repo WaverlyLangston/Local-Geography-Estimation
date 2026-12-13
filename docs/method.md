@@ -20,7 +20,8 @@ What the code does, in order, with the parameters it uses. Each step names its f
 
 QCEW rows become cells `(area, own, NAICS, year)` with value `Y`, establishments `N` and `D = 1` when published.
 ZIPs are placed on 2020 ZCTAs: a ZIP with a same-code ZCTA goes there; other street ZIPs go where TIGER/Line 2020
-address ranges put them; PO-box and unplaced ZIPs go to the ZBP county. LODES WAC jobs are summed per block by
+address ranges put them; PO-box and unplaced ZIPs go to the ZBP county and are spread over that county's ZCTAs by LODES jobs in the sector
+(stage 2). LODES WAC jobs are summed per block by
 sector (CNS01–20) and ownership group (private, federal, state and local, and all). NAICS 2017 → 2022 weights come
 from the concordance, weighted by U.S. employment, then by New York employment from stage 1 run for 2022
 (`run.R naics`).
@@ -32,7 +33,10 @@ One program per year over the 62 counties, unknown county (36999), the state and
 1. **Seeds σ** for each suppressed cell, first rule that applies:
    - state cells: the published state parent × the national mix, else establishments × national average size;
    - private county cells: CBP employment × the ratio of QCEW to CBP at the nearest published parent, then QWI the
-     same way (QWI first in the `qwifirst` variant), else establishments × the state's average size.
+     same way (QWI first in the `qwifirst` variant);
+   - other county cells (government, unknown county, and private cells with no CBP or QWI seed): establishments ×
+     the state's average size for that cell, else the national average size;
+   - metro cells: the sum of their counties' published or seeded values.
 2. **Constraints**: each industry-tree, area (counties + unknown = state, metro = its counties) and ownership sum holds
    within rounding, ±(terms + 1)/2, with slack at cost 100. Private county cells get CBP size-class bounds
    0.75 A ≤ x ≤ 1.33 B with slack at cost 10.
