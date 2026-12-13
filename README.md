@@ -71,8 +71,9 @@ The R code follows the Python that produced the pilot tables. In a local test on
 `highs`, `clarabel` and `nanoparquet` packages, the R run matched it: same seed rules and
 rows in stage 1 (cells differ by at most 1.5 jobs where the LP has ties; the quadratic is identical), the same
 stage 2 and stage 3 diagnostics (V5 error 0.0943 in both), the same ZCTA tables to within 1.3 jobs, and the same
-V2, V3, V4 and harmonized components. The workflow has not yet run on GitHub Actions, so a first run with the real
-R packages may need fixes. Known differences:
+V2, V3, V4 and harmonized components. On GitHub Actions with the real R packages (December 2026), all five years
+2019–2023 matched the pilot's total jobs, stage 1 seed rules, stage 2 fallback counts and checks V2, V3, V5 and V6.
+Known differences:
 
 - **V1 hold-outs** are drawn with R's random numbers, so the sample of hidden cells differs from the pilot's.
 - **V4 noise floor** uses R's random numbers (same seed number, different draws).
