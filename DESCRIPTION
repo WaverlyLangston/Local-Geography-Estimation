@@ -3,4 +3,4 @@ Title: ZCTA and Tract Employment by Industry and Occupation from Public Data
 Version: 0.1.0
 Description: Scripts, not an installable package; this file lists the R packages the pipeline needs.
 License: MIT
-Imports: data.table, readxl, jsonlite, Matrix, foreign, highs, clarabel, nanoparquet
+Imports: data.table, R.utils, readxl, jsonlite, Matrix, foreign, highs, clarabel, nanoparquet
